@@ -1,0 +1,506 @@
+﻿scaffold-DbContext "Server=LAPTOP-77POTT7G;Database=CRMDB;Trusted_connection=True;TrustServerCertificate=True" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -force
+
+
+
+create database CRMDB
+
+use CRMDB
+
+create table TblRole(
+RoleId int identity primary key,
+RoleName varchar(100)
+
+)
+INSERT INTO TblRole (RoleName)
+VALUES
+('SuperUser'),
+('Admin'),
+('Counsellor'),
+('Accountant'),
+('Group Leader'),
+('Trainer'),
+('Student');
+
+SELECT * FROM TblRole;
+
+CREATE TABLE tblUsers
+(
+    UserID INT IDENTITY(1,1) PRIMARY KEY,
+
+    UserName VARCHAR(100) NOT NULL,
+
+    Gender VARCHAR(20),
+
+    BirthDate DATE,
+
+    EmailAddress VARCHAR(150) NOT NULL UNIQUE,
+
+    MobileNumber VARCHAR(15),
+
+
+    ProfilePhoto VARCHAR(250),
+
+    LocalAddress VARCHAR(300),
+
+    RegistrationDate DATETIME DEFAULT(GETDATE()),
+
+    IsActive BIT DEFAULT(0),
+
+    CreatedAt DATETIME DEFAULT(GETDATE()),
+
+    UpdatedAt DATETIME NULL,
+
+    DeletedAt DATETIME NULL,
+
+    Flag BIT DEFAULT(0),
+
+    RoleId int constraint fkrid references TblRole(RoleId),
+
+);
+
+create table TblAdmin (
+AdminId int identity primary key,
+UserName varchar(20),
+Password varchar(20)
+)
+
+insert into TblAdmin values('Admin','Admin')
+
+select * from TblAdmin
+
+
+
+------------stored Procedure ----------------------
+
+-----------------Insert User -------------------
+
+CREATE PROCEDURE sp_InsertUser
+(
+    @UserName VARCHAR(100),
+    @Gender VARCHAR(20),
+    @BirthDate DATE,
+    @EmailAddress VARCHAR(150),
+    @MobileNumber VARCHAR(15),
+    @RoleId INT,
+    @ProfilePhoto VARCHAR(250),
+    @LocalAddress VARCHAR(300)
+)
+AS
+BEGIN
+
+    INSERT INTO TblUsers
+    (
+        UserName,
+        Gender,
+        BirthDate,
+        EmailAddress,
+        MobileNumber,
+        RoleId,
+        ProfilePhoto,
+        LocalAddress,
+        RegistrationDate,
+        IsActive,
+        CreatedAt,
+        Flag
+    )
+
+    VALUES
+    (
+        @UserName,
+        @Gender,
+        @BirthDate,
+        @EmailAddress,
+        @MobileNumber,
+        @RoleId,
+        @ProfilePhoto,
+        @LocalAddress,
+        GETDATE(),
+        0,
+        GETDATE(),
+        0
+    )
+
+END
+GO
+
+----------------------------Get All User ----------------------
+
+CREATE PROCEDURE sp_GetUsers
+AS
+BEGIN
+
+SELECT
+
+U.UserID,
+U.UserName,
+U.Gender,
+U.BirthDate,
+U.EmailAddress,
+U.MobileNumber,
+U.ProfilePhoto,
+U.LocalAddress,
+U.IsActive,
+R.RoleName
+
+FROM TblUsers U
+INNER JOIN TblRole R
+ON U.RoleId=R.RoleId
+WHERE Flag=0
+
+END
+GO
+
+
+-----------------------Get User By ID --------------------------
+
+CREATE PROCEDURE sp_GetUserById
+(
+@UserId INT
+)
+AS
+BEGIN
+
+SELECT *
+
+FROM TblUsers
+
+WHERE UserID=@UserId
+AND Flag=0
+
+END
+GO
+
+
+-----------------------  Update User ------------------------------
+
+CREATE PROCEDURE sp_UpdateUser
+(
+@UserID INT,
+@UserName VARCHAR(100),
+@Gender VARCHAR(20),
+@BirthDate DATE,
+@EmailAddress VARCHAR(150),
+@MobileNumber VARCHAR(15),
+@RoleId INT,
+@ProfilePhoto VARCHAR(250),
+@LocalAddress VARCHAR(300)
+)
+AS
+BEGIN
+
+UPDATE TblUsers
+
+SET
+
+UserName=@UserName,
+Gender=@Gender,
+BirthDate=@BirthDate,
+EmailAddress=@EmailAddress,
+MobileNumber=@MobileNumber,
+RoleId=@RoleId,
+ProfilePhoto=@ProfilePhoto,
+LocalAddress=@LocalAddress,
+UpdatedAt=GETDATE()
+
+WHERE UserID=@UserID
+
+END
+GO
+
+
+---------------------- Delete User -----------------
+
+CREATE PROCEDURE sp_DeleteUser
+(
+@UserId INT
+)
+AS
+BEGIN
+
+UPDATE TblUsers
+
+SET
+
+Flag=1,
+DeletedAt=GETDATE()
+
+WHERE UserID=@UserId
+
+END
+GO
+
+--------------- Active User -------------------------
+
+CREATE PROCEDURE sp_ActivateUser
+(
+@UserId INT
+)
+AS
+BEGIN
+
+UPDATE TblUsers
+
+SET
+
+IsActive=1
+
+WHERE UserID=@UserId
+
+END
+GO
+
+------------------Deactive User -----------------------
+
+CREATE PROCEDURE sp_DeactivateUser
+(
+@UserId INT
+)
+AS
+BEGIN
+
+UPDATE TblUsers
+
+SET
+
+IsActive=0
+
+WHERE UserID=@UserId
+
+END
+GO
+
+
+------------------- Search User --------------------
+
+CREATE PROCEDURE sp_SearchUser
+(
+@Search VARCHAR(100)
+)
+AS
+BEGIN
+
+SELECT *
+
+FROM TblUsers
+
+WHERE
+
+UserName LIKE '%'+@Search+'%'
+OR
+EmailAddress LIKE '%'+@Search+'%'
+AND Flag=0
+
+END
+GO
+
+
+------------------- Get User By Role ------------------
+
+CREATE PROCEDURE sp_GetUsersByRole
+(
+@RoleId INT
+)
+AS
+BEGIN
+
+SELECT
+
+U.UserID,
+U.UserName,
+U.EmailAddress,
+U.MobileNumber,
+R.RoleName
+
+FROM TblUsers U
+
+INNER JOIN TblRole R
+ON U.RoleId=R.RoleId
+
+WHERE R.RoleId=@RoleId
+AND Flag=0
+
+END
+GO
+
+
+
+------------------Login ---------------------
+----Table ----
+
+CREATE TABLE TblUserLogin
+(
+    LoginId INT IDENTITY(1,1) PRIMARY KEY,
+
+    
+
+    Password VARCHAR(255) NOT NULL,
+
+    PasswordChangeDate DATETIME NULL,
+
+	UserId int constraint fkUid references TblUsers(UserID),
+
+
+    
+);
+
+
+------------- Login Stored Procesure -------------------
+
+CREATE PROCEDURE sp_Login
+(
+@Email VARCHAR(150)
+)
+AS
+BEGIN
+
+SELECT
+
+U.UserID,
+U.UserName,
+U.EmailAddress,
+L.Password,
+U.RoleId,
+U.IsActive
+
+FROM TblUsers U
+
+INNER JOIN TblUserLogin L
+ON U.UserID=L.UserId
+
+WHERE U.EmailAddress=@Email
+AND U.Flag=0
+
+END
+GO
+
+
+------------------ Change Password---------------------
+
+CREATE PROCEDURE sp_ChangePassword
+(
+@UserId INT,
+@Password VARCHAR(255)
+)
+AS
+BEGIN
+
+UPDATE TblUserLogin
+
+SET
+
+Password=@Password,
+PasswordChangeDate=GETDATE()
+
+WHERE UserId=@UserId
+
+END
+GO
+
+
+------ Forgote password --------------------
+CREATE PROCEDURE sp_GetUserByEmail
+(
+@Email VARCHAR(150)
+)
+AS
+BEGIN
+
+SELECT *
+
+FROM TblUsers
+
+WHERE EmailAddress=@Email
+
+END
+GO
+
+
+------------------------ Role CRUD ---------------------
+
+------------Inser Role -----------
+
+CREATE PROCEDURE sp_InsertRole
+(
+@RoleName VARCHAR(100)
+)
+AS
+BEGIN
+
+INSERT INTO TblRole(RoleName)
+
+VALUES(@RoleName)
+
+END
+GO
+
+
+--------------- Get All Roles ------------------
+CREATE PROCEDURE sp_GetRoles
+AS
+BEGIN
+
+SELECT *
+
+FROM TblRole
+
+END
+GO
+
+
+--------------- Get Role by ID ------------------
+
+CREATE PROCEDURE sp_GetRoleById
+(
+@RoleId INT
+)
+AS
+BEGIN
+
+SELECT *
+
+FROM TblRole
+
+WHERE RoleId=@RoleId
+
+END
+GO
+
+
+---------------- Update Role -------------
+
+CREATE PROCEDURE sp_UpdateRole
+(
+@RoleId INT,
+@RoleName VARCHAR(100)
+)
+AS
+BEGIN
+
+UPDATE TblRole
+
+SET
+
+RoleName=@RoleName
+
+WHERE RoleId=@RoleId
+
+END
+GO
+
+
+
+---------------- Delete Role ------------------
+
+CREATE PROCEDURE sp_DeleteRole
+(
+@RoleId INT
+)
+AS
+BEGIN
+
+DELETE FROM TblRole
+
+WHERE RoleId=@RoleId
+
+END
+GO
